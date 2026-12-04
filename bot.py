@@ -1669,9 +1669,9 @@ async def send_girl_ticket(ctx):
 @bot.command()
 async def send_ticket(ctx):
     try:
-        await ctx.message.delete()
-    except:
-        pass
+       await ctx.message.delete()
+except:
+    pass
 
     green = discord.Color.from_rgb(128, 128, 128)
 
