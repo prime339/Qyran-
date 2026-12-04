@@ -1778,8 +1778,8 @@ async def send_info(ctx):
 async def send_voice(ctx):
     try:
         await ctx.message.delete()
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Delete error: {e}")
 
     gray = discord.Color.from_rgb(128, 128, 128)
 
@@ -1805,13 +1805,10 @@ async def send_voice(ctx):
 
     try:
         view = VoiceControlPanel()
-        sent = await ctx.send(
-            embeds=[img_embed, text_embed],
-            view=view,
-        )
-        print(f"[send_voice] Жіберілді: message_id={sent.id}, channel_id={ctx.channel.id}")
+        msg = await ctx.send(embeds=[img_embed, text_embed], view=view)
+        print(f"Жіберілді! ID: {msg.id}")
     except Exception as e:
-        print(f"[send_voice] Қате шықты: {type(e).__name__}: {e}")
+        print(f"Жіберу қатесі: {type(e).__name__}: {e}")
 
 
 # ===================================================
