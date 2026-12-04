@@ -1784,8 +1784,8 @@ async def send_voice(ctx):
     gray = discord.Color.from_rgb(128, 128, 128)
 
     img_embed = discord.Embed(color=gray)
-    img_embed.set_image(url=VOICE_BANNER_URL)
-    await ctx.send(embed=img_embed)
+    if VOICE_BANNER_URL:
+        img_embed.set_image(url=VOICE_BANNER_URL)
 
     text_embed = discord.Embed(
         description=(
@@ -1798,11 +1798,20 @@ async def send_voice(ctx):
             "• 🔒 Управление видимостью\n\n"
             "» **Как использовать**\n\n"
             "• Подключитесь к голосовому каналу\n"
-            "• Используйте кнопки управления\n"
+            "• Используйте кнопки управления"
         ),
-       color=gray
+        color=gray,
     )
-    await ctx.send(embed=text_embed, view=VoiceControlPanel())
+
+    try:
+        view = VoiceControlPanel()
+        sent = await ctx.send(
+            embeds=[img_embed, text_embed],
+            view=view,
+        )
+        print(f"[send_voice] Жіберілді: message_id={sent.id}, channel_id={ctx.channel.id}")
+    except Exception as e:
+        print(f"[send_voice] Қате шықты: {type(e).__name__}: {e}")
 
 
 # ===================================================
