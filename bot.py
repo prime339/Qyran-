@@ -1641,17 +1641,17 @@ async def send_verification(ctx):
 async def send_girl_ticket(ctx):
     try:
         await ctx.message.delete()
-    except:
+    except Exception:
         pass
 
-    pink = discord.Color.from_rgb(128, 128, 128)
+    gray = discord.Color.from_rgb(128, 128, 128)
 
-    # 1. Баннер "VIP-СТАТУС ДЛЯ ДЕВУШЕК"
+    # 1. Баннер "РОЛЬ ДЕВУШКА"
     img_embed = discord.Embed(color=gray)
     img_embed.set_image(url=GIRL_BANNER_URL)
     await ctx.send(embed=img_embed)
 
-    # 2. Текст панели
+    # 2. Информационная панель роли "Девушка"
     text_embed = discord.Embed(
         description=(
             f"<a:15770animatedarrowyellow:1563632010197598320> **Роль Девушка**\n"
@@ -1669,18 +1669,18 @@ async def send_girl_ticket(ctx):
 @bot.command()
 async def send_ticket(ctx):
     try:
-       await ctx.message.delete()
-except:
-    pass
+        await ctx.message.delete()
+    except Exception:
+        pass
 
-    green = discord.Color.from_rgb(128, 128, 128)
+    gray = discord.Color.from_rgb(128, 128, 128)
 
     # 1. Баннер "ПОДДЕРЖКА"
     img_embed = discord.Embed(color=gray)
     img_embed.set_image(url=TICKET_BANNER_URL)
     await ctx.send(embed=img_embed)
 
-    # 2. Текст панели
+    # 2. Информационная панель поддержки
     text_embed = discord.Embed(
         description=(
             f"<a:15770animatedarrowyellow:1563632010197598320> **Система поддержки**\n"
