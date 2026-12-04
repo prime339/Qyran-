@@ -1624,13 +1624,13 @@ async def send_verification(ctx):
         title="<a:15770animatedarrowyellow:1503049767016595586> FACEIT Верификация",
         description=(
             "Выберите ваш FACEIT уровень в меню ниже или нажмите кнопку верификации.\n\n"
-            "<a:a_pink_dot:1503133833548271646> Проверка Discord\n"
-            "<a:a_pink_dot:1503133833548271646> Проверка профиля FACEIT\n"
-            "<a:a_pink_dot:1503133833548271646> Проверка привязанного Steam для CS2\n"
-            "<a:a_pink_dot:1503133833548271646> Определение FACEIT Level 1–10\n"
-            "<a:a_pink_dot:1503133833548271646> Защита от повторной привязки аккаунта\n\n"
+            "Проверка Discord\n"
+            "Проверка профиля FACEIT\n"
+            "Проверка привязанного Steam для CS2\n"
+            "Определение FACEIT Level 1–10\n"
+            "Защита от повторной привязки аккаунта\n\n"
             "После выбора бот автоматически выдаст роль **FACEIT Verified** и роль вашего **FACEIT LVL**.\n"
-            "**ALASH PROJECT KZ**"
+            "**QYRAN**"
         ),
         color=discord.Color.blue()
     )
