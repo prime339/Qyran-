@@ -5,7 +5,6 @@ import io
 import random
 import collections
 import discord
-from discord.ext import commands
 from discord.ext import commands, tasks
 from discord import app_commands
 from discord.ui import View, Button, Modal, TextInput, UserSelect
@@ -13,6 +12,7 @@ from flask import Flask
 from threading import Thread
 from bs4 import BeautifulSoup
 import yt_dlp
+
 # --------------------------------------------------
 # WEB SERVER FOR RENDER 24/7
 # --------------------------------------------------
@@ -43,12 +43,14 @@ intents.voice_states = True
 intents.moderation = True
 intents.guilds = True
 
+GUILD_ID = 1532839707476623573
+
 AUTO_ROLE_ID = 1532847437125783805
 WELCOME_CHANNEL_ID = 1532839708105900124
 LEVEL_CHANNEL_ID = 1548371780929060879
 
-CLAN_LOG_CHANNEL_ID = 1558250408617443398 
-SERVER_LOG_CHANNEL_ID = 1548371780035543144 
+CLAN_LOG_CHANNEL_ID = 1558250408617443398
+SERVER_LOG_CHANNEL_ID = 1578429984262066351
 
 SERVER_CONNECT_IP = "connect connect.alashproject.kz"
 
@@ -59,11 +61,18 @@ clans_db = {}
 user_clan_mapping = {}
 active_lobbies = {}
 
+# Панель мәтініндегі қызыл "»" белгісі.
+# Өз эмодзиіңізді қойғыңыз келсе: Discord-та \:panel_bot: деп жазыңыз да,
+# шыққан <:panel_bot:123456789> мәнін осында қойыңыз.
+PANEL_EMOJI = "»"
+# PANEL_EMOJI = "<:panel_bot:ЭМОДЗИ_ID>"
+
 GIRL_BANNER_URL = "https://cdn.discordapp.com/attachments/1544309714962227230/1558116524093341727/banner_girl.png?ex=6ad96dd7&is=6ad81c57&hm=0df121c732dd219e0a893923b0744965c8b52b8f44a02ebe03e794b1746e9e&"
 MEDIA_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563703757529948220/-__.png?ex=6ade981c&is=6add469c&hm=39903753b615cdf3ab443c3af7de91f1d99f31a173f04e9d7490fd81b0e6521d&=&format=webp&quality=lossless&width=2048&height=729"
 TICKET_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563701608842395709/10f9150f-0111-4c5f-a55d-c6d8601a2023.png?ex=6ade961b&is=6add449b&hm=55967f58dec7d2e892a83c470adb740f2ca043fefa8d7245466995c0095e6825&=&format=webp&quality=lossless"
 INFO_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563701182965481624/c7dbd822-c8b1-4090-817f-7041ce511c83.png?ex=6ade95b6&is=6add4436&hm=397f7e93d10f6ccda3acd3abc566cfc94e5e36ced2be1ed2e9ac9f8008a65502&=&format=webp&quality=lossless"
-VOICE_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563702289066369024/629c21bb-a4da-4324-863f-700e2e8e868a.png?ex=6ade96bd&is=6add453d&hm=16d183fb3abd030179d9cd447de9abd16af3426409a972bf16a98dd1374d14fd&=&format=webp&quality=lossless"  # Немесе өзіңіздің сурет сілтемеңіз
+VOICE_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563702289066369024/629c21bb-a4da-4324-863f-700e2e8e868a.png?ex=6ade96bd&is=6add453d&hm=16d183fb3abd030179d9cd447de9abd16af3426409a972bf16a98dd1374d14fd&=&format=webp&quality=lossless"
+
 STAFF_ROLE_IDS = [
     1548371779548876907, 1548371779548876904, 1548371779548876903,
     1548371779544813606, 1548371779544813607, 1548371779544813605
@@ -440,7 +449,7 @@ class MixLobbyView(View):
     async def get_role_btn(self, interaction: discord.Interaction, button: Button):
         guild = interaction.guild
         user = interaction.user
-        
+
         role = discord.utils.get(guild.roles, name="5x5 MIX")
         if not role:
             try:
@@ -541,34 +550,102 @@ class VoiceControlPanel(View):
 
 
 # --------------------------------------------------
-# FACEIT VERIFICATION SYSTEM
+# FACEIT VERIFICATION SYSTEM (РОЛИ LVL 1-10)
 # --------------------------------------------------
+FACEIT_VERIFIED_ROLE_NAME = "FACEIT Verified"
+FACEIT_LEVEL_COLORS = {
+    1: (238, 238, 238), 2: (30, 200, 70), 3: (30, 200, 70),
+    4: (255, 200, 0), 5: (255, 200, 0), 6: (255, 200, 0), 7: (255, 200, 0),
+    8: (255, 120, 0), 9: (255, 120, 0), 10: (255, 40, 40),
+}
+
+
+async def get_or_create_role(guild: discord.Guild, name: str, color: discord.Color):
+    role = discord.utils.get(guild.roles, name=name)
+    if not role:
+        role = await guild.create_role(name=name, color=color, reason="FACEIT авто-роль")
+    return role
+
+
+async def apply_faceit_roles(guild: discord.Guild, member: discord.Member, level: int):
+    verified_role = await get_or_create_role(guild, FACEIT_VERIFIED_ROLE_NAME, discord.Color.green())
+    new_role = await get_or_create_role(
+        guild, f"FACEIT LVL {level}", discord.Color.from_rgb(*FACEIT_LEVEL_COLORS[level])
+    )
+    old_roles = [r for r in member.roles if r.name.startswith("FACEIT LVL ") and r != new_role]
+    if old_roles:
+        await member.remove_roles(*old_roles, reason="FACEIT уровень изменился")
+    await member.add_roles(verified_role, new_role, reason="FACEIT верификация")
+
+
+async def remove_faceit_roles(member: discord.Member):
+    to_remove = [r for r in member.roles if r.name.startswith("FACEIT LVL ") or r.name == FACEIT_VERIFIED_ROLE_NAME]
+    if to_remove:
+        await member.remove_roles(*to_remove, reason="FACEIT профиль сброшен")
+
+
 class FaceitVerifyView(View):
     def __init__(self):
         super().__init__(timeout=None)
-        self.add_item(Button(label="Верифицироваться", emoji="✅", style=discord.ButtonStyle.success, url="https://alashproject.kz/"))
+        self.add_item(Button(label="Верифицироваться", emoji="✅", style=discord.ButtonStyle.success,
+                             url="https://alashproject.kz/", row=1))
 
-    @discord.ui.button(label="Мой профиль", emoji="👤", style=discord.ButtonStyle.primary, custom_id="faceit_profile_btn")
+    @discord.ui.select(
+        placeholder="Выберите ваш FACEIT уровень...",
+        custom_id="faceit_level_select",
+        row=0,
+        options=[discord.SelectOption(label=f"FACEIT LVL {i}", value=str(i), emoji="🎯") for i in range(1, 11)]
+    )
+    async def level_select(self, interaction: discord.Interaction, select: discord.ui.Select):
+        await interaction.response.defer(ephemeral=True)
+        level = int(select.values[0])
+        try:
+            await apply_faceit_roles(interaction.guild, interaction.user, level)
+        except discord.Forbidden:
+            return await interaction.followup.send(
+                "❌ У бота нет прав выдавать роли (нужен Manage Roles, и роль бота должна быть выше FACEIT ролей).",
+                ephemeral=True
+            )
+        verified_users[interaction.user.id] = {
+            "level": level,
+            "steam": verified_users.get(interaction.user.id, {}).get("steam", "—")
+        }
+        await interaction.followup.send(f"✅ Вам выданы роли **FACEIT Verified** и **FACEIT LVL {level}**!", ephemeral=True)
+
+    @discord.ui.button(label="Мой профиль", emoji="👤", style=discord.ButtonStyle.primary, custom_id="faceit_profile_btn", row=1)
     async def profile_button(self, interaction: discord.Interaction, button: Button):
-        user_id = interaction.user.id
-        if user_id in verified_users:
-            data = verified_users[user_id]
-            await interaction.response.send_message(f"👤 Ваш профиль FACEIT:\n• Уровень: **{data['level']}**\n• Steam: **{data['steam']}**", ephemeral=True)
+        data = verified_users.get(interaction.user.id)
+        if data:
+            await interaction.response.send_message(
+                f"👤 Ваш профиль FACEIT:\n• Уровень: **{data['level']}**\n• Steam: **{data['steam']}**",
+                ephemeral=True
+            )
         else:
-            await interaction.response.send_message("❌ Вы еще не прошли FACEIT верификацию на сайте alashproject.kz!", ephemeral=True)
+            await interaction.response.send_message("❌ Вы еще не прошли FACEIT верификацию!", ephemeral=True)
 
-    @discord.ui.button(label="Обновить уровень", emoji="🔄", style=discord.ButtonStyle.secondary, custom_id="faceit_refresh_btn")
+    @discord.ui.button(label="Обновить уровень", emoji="🔄", style=discord.ButtonStyle.secondary, custom_id="faceit_refresh_btn", row=1)
     async def refresh_button(self, interaction: discord.Interaction, button: Button):
-        await interaction.response.send_message("🔄 Уровень успешно обновлен с сайта alashproject.kz!", ephemeral=True)
+        data = verified_users.get(interaction.user.id)
+        if not data:
+            return await interaction.response.send_message("❌ Сначала выберите уровень в меню выше.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        try:
+            await apply_faceit_roles(interaction.guild, interaction.user, int(data["level"]))
+        except discord.Forbidden:
+            return await interaction.followup.send("❌ У бота нет прав выдавать роли.", ephemeral=True)
+        await interaction.followup.send("🔄 Роли обновлены!", ephemeral=True)
 
-    @discord.ui.button(label="Сбросить профиль", emoji="🛑", style=discord.ButtonStyle.danger, custom_id="faceit_reset_btn")
+    @discord.ui.button(label="Сбросить профиль", emoji="🛑", style=discord.ButtonStyle.danger, custom_id="faceit_reset_btn", row=1)
     async def reset_button(self, interaction: discord.Interaction, button: Button):
-        user_id = interaction.user.id
-        if user_id in verified_users:
-            del verified_users[user_id]
-            await interaction.response.send_message("🛑 Профиль сброшен.", ephemeral=True)
-        else:
-            await interaction.response.send_message("❌ Профиль не найден.", ephemeral=True)
+        if interaction.user.id not in verified_users:
+            return await interaction.response.send_message("❌ Профиль не найден.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        del verified_users[interaction.user.id]
+        try:
+            await remove_faceit_roles(interaction.user)
+        except discord.Forbidden:
+            return await interaction.followup.send("🛑 Профиль сброшен, но у бота нет прав снять роли.", ephemeral=True)
+        await interaction.followup.send("🛑 Профиль сброшен, FACEIT роли сняты.", ephemeral=True)
 
 
 # --------------------------------------------------
@@ -606,7 +683,7 @@ class GirlTicketMainView(View):
     def __init__(self):
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Получить роль девушка", emoji="🌸", style=discord.ButtonStyle.secondary, custom_id="open_girl_ticket_btn_alash")
+    @discord.ui.button(label="Получить роль Девушка", emoji="🌸", style=discord.ButtonStyle.secondary, custom_id="open_girl_ticket_btn_alash")
     async def open_girl_ticket(self, interaction: discord.Interaction, button: Button):
         await interaction.response.defer(ephemeral=True)
         guild = interaction.guild
@@ -614,10 +691,10 @@ class GirlTicketMainView(View):
         ch_name = f"девушка-{user.name}"
         if discord.utils.get(guild.text_channels, name=ch_name):
             return await interaction.followup.send("У вас уже открыт тикет!", ephemeral=True)
-        
+
         overwrites = {
-            guild.default_role: discord.PermissionOverwrite(read_messages=False), 
-            user: discord.PermissionOverwrite(read_messages=True, send_messages=True), 
+            guild.default_role: discord.PermissionOverwrite(read_messages=False),
+            user: discord.PermissionOverwrite(read_messages=True, send_messages=True),
             guild.me: discord.PermissionOverwrite(read_messages=True, send_messages=True)
         }
         pings = [guild.get_role(r).mention for r in GIRL_STAFF_ROLE_IDS if guild.get_role(r)]
@@ -640,7 +717,7 @@ class TicketSelectView(View):
         discord.SelectOption(label="Вопросы по серверу", value="Вопросы по серверу"),
         discord.SelectOption(label="Проблемы с верификацией", value="Проблемы с верификацией"),
         discord.SelectOption(label="Технические неполадки", value="Баги и неполадки"),
-        discord.SelectOption(label="Заявка администратору", value="Подать заяку админстратору")
+        discord.SelectOption(label="Заявка администратору", value="Подать заявку администратору")
     ])
     async def select_callback(self, interaction: discord.Interaction, select: discord.ui.Select):
         await interaction.response.defer(ephemeral=True)
@@ -652,8 +729,8 @@ class TicketSelectView(View):
             return await interaction.followup.send("У вас уже открыт тикет!", ephemeral=True)
 
         overwrites = {
-            guild.default_role: discord.PermissionOverwrite(read_messages=False), 
-            user: discord.PermissionOverwrite(read_messages=True, send_messages=True), 
+            guild.default_role: discord.PermissionOverwrite(read_messages=False),
+            user: discord.PermissionOverwrite(read_messages=True, send_messages=True),
             guild.me: discord.PermissionOverwrite(read_messages=True, send_messages=True)
         }
         pings = [guild.get_role(r).mention for r in STAFF_ROLE_IDS if guild.get_role(r)]
@@ -670,7 +747,8 @@ class TicketSelectView(View):
 
 class TicketMainView(View):
     def __init__(self): super().__init__(timeout=None)
-    @discord.ui.button(label="Открыть тикет", style=discord.ButtonStyle.secondary, custom_id="open_ticket_main_btn_alash")
+
+    @discord.ui.button(label="Создать тикет", emoji="🎫", style=discord.ButtonStyle.secondary, custom_id="open_ticket_main_btn_alash")
     async def open_ticket(self, interaction: discord.Interaction, button: Button):
         await interaction.response.send_message("Выберите категорию:", view=TicketSelectView(), ephemeral=True)
 
@@ -689,8 +767,8 @@ class MediaApplicationModal(Modal, title="Подать заявку на Мед�
             return await interaction.followup.send("У вас уже есть медиа тикет!", ephemeral=True)
 
         overwrites = {
-            guild.default_role: discord.PermissionOverwrite(read_messages=False), 
-            user: discord.PermissionOverwrite(read_messages=True, send_messages=True), 
+            guild.default_role: discord.PermissionOverwrite(read_messages=False),
+            user: discord.PermissionOverwrite(read_messages=True, send_messages=True),
             guild.me: discord.PermissionOverwrite(read_messages=True, send_messages=True)
         }
         pings = [guild.get_role(r).mention for r in MEDIA_STAFF_ROLE_IDS if guild.get_role(r)]
@@ -710,6 +788,7 @@ class MediaApplicationModal(Modal, title="Подать заявку на Мед�
 
 class MediaMainView(View):
     def __init__(self): super().__init__(timeout=None)
+
     @discord.ui.button(label="Подать заявку", style=discord.ButtonStyle.secondary, custom_id="open_media_modal_btn_alash")
     async def apply_media_button(self, interaction: discord.Interaction, button: Button):
         await interaction.response.send_modal(MediaApplicationModal())
@@ -752,7 +831,7 @@ class ClanInviteAcceptView(View):
         if guild and member:
             clan_role = guild.get_role(clan["role_id"])
             if clan_role:
-                try: 
+                try:
                     await member.add_roles(clan_role, reason="Вступление в клан")
                 except Exception as e:
                     print(f"Ошибка выдачи роли: {e}")
@@ -788,7 +867,7 @@ class ClanInviteAcceptView(View):
 
     @discord.ui.button(label="Отклонить", style=discord.ButtonStyle.danger, emoji="✖️")
     async def decline_invite(self, interaction: discord.Interaction, button: Button):
-        await interaction.response.edit_message(content=f"❌ Вы отклонили приглашение в клан.", view=None)
+        await interaction.response.edit_message(content="❌ Вы отклонили приглашение в клан.", view=None)
 
 
 class InviteUserSelect(View):
@@ -826,7 +905,7 @@ class InviteUserSelect(View):
             await interaction.response.send_message(f"✅ Приглашение отправлено пользователю {target_member.mention} в личные сообщения!", ephemeral=True)
         except discord.Forbidden:
             await interaction.response.send_message(
-                f"⚠️ Не удалось отправить сообщение {target_member.mention}. У пользователя закрыты личные сообщения!", 
+                f"⚠️ Не удалось отправить сообщение {target_member.mention}. У пользователя закрыты личные сообщения!",
                 ephemeral=True
             )
 
@@ -1025,7 +1104,7 @@ class CreateClanModal(Modal, title="Создание клана"):
         user = interaction.user
         user_id = user.id
         guild = interaction.guild
-        
+
         if user_id in user_clan_mapping:
             return await interaction.response.send_message("❌ У вас уже есть клан! Сначала распустите текущий клан.", ephemeral=True)
 
@@ -1105,12 +1184,12 @@ class ClanPanelView(View):
     async def clan_rating(self, interaction: discord.Interaction, button: Button):
         if not clans_db:
             return await interaction.response.send_message("🏆 Рейтинг кланов пуст.", ephemeral=True)
-        
+
         sorted_clans = sorted(clans_db.values(), key=lambda x: x["score"], reverse=True)
         desc = ""
         for i, c in enumerate(sorted_clans[:10], 1):
             desc += f"**{i}.** [{c['tag']}] {c['name']} — **{c['score']} очков** (Участников: {len(c['members'])})\n"
-        
+
         embed = discord.Embed(title="🏆 Рейтинг кланов", description=desc, color=discord.Color.gold())
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
@@ -1141,7 +1220,7 @@ class ClanPanelView(View):
             ),
             color=discord.Color.blue()
         )
-        
+
         if user_id == clan['owner']:
             view = ClanManagementView(clan_owner_id)
         else:
@@ -1151,7 +1230,7 @@ class ClanPanelView(View):
 
 
 # --------------------------------------------------
-# BOT INIT & PRESENCE STATUS
+# BOT INIT
 # --------------------------------------------------
 class MyBot(commands.Bot):
     def __init__(self):
@@ -1166,16 +1245,6 @@ class MyBot(commands.Bot):
         self.add_view(FaceitVerifyView())
         self.add_view(ClanPanelView())
         self.add_view(MixLobbyView())
-
-    async def on_ready(self):
-        activity = discord.Activity(
-            type=discord.ActivityType.watching, 
-            name="VIBE.KZ | /help"
-        )
-        await self.change_presence(activity=activity)
-        print("==========================================")
-        print(f" БОТ УСПЕШНО ЗАПУЩЕН И ОНЛАЙН: {self.user} ")
-        print("==========================================")
 
 bot = MyBot()
 
@@ -1263,12 +1332,14 @@ async def on_member_update(before, after):
     if before.timed_out_until != after.timed_out_until:
         guild = after.guild
         if after.timed_out_until is not None:
-            async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.member_update):
-                if entry.target.id == after.id:
-                    moderator = entry.user
-                    break
-            else:
-                moderator = None
+            moderator = None
+            try:
+                async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.member_update):
+                    if entry.target.id == after.id:
+                        moderator = entry.user
+                        break
+            except Exception:
+                pass
 
             await send_custom_log(
                 guild=guild,
@@ -1311,11 +1382,11 @@ async def on_voice_state_update(member, before, after):
             await before.channel.delete()
 
     # --------------------------------------------------
-    # ГОЛОСОВОЙ КАНАЛ АУДИТ ЛОГИ (ПОДРОБНЫЙ МОНИТОРИНГ)
+    # ГОЛОСОВОЙ КАНАЛ АУДИТ ЛОГИ
     # --------------------------------------------------
     guild = member.guild
 
-    # Подключение к голосовому каналу (Connect)
+    # Подключение
     if before.channel is None and after.channel is not None:
         await send_custom_log(
             guild=guild,
@@ -1329,7 +1400,7 @@ async def on_voice_state_update(member, before, after):
             color=discord.Color.green()
         )
 
-    # Отключение от голосового канала (Disconnect)
+    # Отключение
     elif before.channel is not None and after.channel is None:
         await send_custom_log(
             guild=guild,
@@ -1343,7 +1414,7 @@ async def on_voice_state_update(member, before, after):
             color=discord.Color.red()
         )
 
-    # Перемещение между каналами (Move)
+    # Перемещение
     elif before.channel != after.channel and before.channel is not None and after.channel is not None:
         moderator = None
         try:
@@ -1369,11 +1440,11 @@ async def on_voice_state_update(member, before, after):
             color=discord.Color.blue()
         )
 
-    # Заглушение микрофона сервера (Server Mute / Unmute)
+    # Server Mute / Unmute
     if before.mute != after.mute:
         action = "Заглушен микрофон (Server Mute)" if after.mute else "Снята заглушка (Server Unmute)"
         emoji = "🔇" if after.mute else "🔊"
-        
+
         moderator = None
         try:
             async for entry in guild.audit_logs(limit=1, action=discord.AuditLogAction.member_update):
@@ -1397,7 +1468,7 @@ async def on_voice_state_update(member, before, after):
             color=discord.Color.orange() if after.mute else discord.Color.green()
         )
 
-    # Отключение звука сервера (Server Deafen / Undeafen)
+    # Server Deafen / Undeafen
     if before.deaf != after.deaf:
         action = "Отключен звук (Server Deafen)" if after.deaf else "Включен звук (Server Undeafen)"
         emoji = "🎧" if after.deaf else "🔊"
@@ -1461,7 +1532,7 @@ async def play(ctx, *, search: str):
         song_title = data.get('title', 'Трек')
 
         if not song_url:
-            return await msg.edit(content="❌ Не удалось получить ссылку на аудипоток.")
+            return await msg.edit(content="❌ Не удалось получить ссылку на аудиопоток.")
 
         if ctx.voice_client.is_playing() or ctx.voice_client.is_paused():
             music_queues[ctx.guild.id].append((song_url, song_title))
@@ -1553,18 +1624,19 @@ async def send_verification(ctx):
     embed = discord.Embed(
         title="<a:15770animatedarrowyellow:1503049767016595586> FACEIT Верификация",
         description=(
-            "Нажмите кнопку ниже, чтобы пройти верификацию.\n\n"
+            "Выберите ваш FACEIT уровень в меню ниже или нажмите кнопку верификации.\n\n"
             "<a:a_pink_dot:1503133833548271646> Проверка Discord\n"
             "<a:a_pink_dot:1503133833548271646> Проверка профиля FACEIT\n"
             "<a:a_pink_dot:1503133833548271646> Проверка привязанного Steam для CS2\n"
             "<a:a_pink_dot:1503133833548271646> Определение FACEIT Level 1–10\n"
             "<a:a_pink_dot:1503133833548271646> Защита от повторной привязки аккаунта\n\n"
-            "После успешной проверки бот автоматически выдаст роль верификации и роль вашего FACEIT Level.\n"
+            "После выбора бот автоматически выдаст роль **FACEIT Verified** и роль вашего **FACEIT LVL**.\n"
             "**ALASH PROJECT KZ**"
         ),
         color=discord.Color.blue()
     )
     await ctx.send(embed=embed, view=FaceitVerifyView())
+
 
 @bot.command()
 async def send_girl_ticket(ctx):
@@ -1572,40 +1644,54 @@ async def send_girl_ticket(ctx):
         await ctx.message.delete()
     except:
         pass
-    img_embed = discord.Embed(color=discord.Color.from_rgb(255, 105, 180))
+
+    pink = discord.Color.from_rgb(255, 105, 180)
+
+    # 1. Баннер "VIP-СТАТУС ДЛЯ ДЕВУШЕК"
+    img_embed = discord.Embed(color=pink)
     img_embed.set_image(url=GIRL_BANNER_URL)
     await ctx.send(embed=img_embed)
+
+    # 2. Текст панели
     text_embed = discord.Embed(
         description=(
-            "<a:132078whitespaceheart:1562454784387317920> **Роль Девушка**\n\n"
-            "<a:a_pink_dot:1562471740410560532> Нажмите кнопку ниже, чтобы создать тикет для верификации и получения роли Девушка\n\n"
-            "<a:15770animatedarrowyellow:1562455396814290994> **Информация**\n"
-            "<a:a_pink_dot:1562471740410560532> Создайте тикет для верификации\n"
-            "<a:a_pink_dot:1562471740410560532> Предоставьте доказательства\n"
-            "<a:a_pink_dot:1562471740410560532> Модераторы рассмотрят ваш запрос\n\n"
-            "<a:15770animatedarrowyellow:1562455396814290994> Чтобы получить роль, откройте тикет или обратитесь к администрации сервера."
+            f"<a:15770animatedarrowyellow:1563632010197598320> **Роль Девушка**\n"
+            "<a:Zoom:1563631976383254548> Нажмите кнопку ниже, чтобы создать тикет для верификации и получения роли Девушка.\n\n"
+            f"<a:15770animatedarrowyellow:1563632010197598320> **Информация**\n"
+            "<a:Zoom:1563631976383254548> Создайте тикет для верификации\n"
+            "<a:Zoom:1563631976383254548> Предоставьте доказательства\n"
+            "<a:Zoom:1563631976383254548> Модераторы рассмотрят ваш запрос"
         ),
-        color=discord.Color.from_rgb(255, 105, 180)
+        color=pink
     )
     await ctx.send(embed=text_embed, view=GirlTicketMainView())
 
+
 @bot.command()
 async def send_ticket(ctx):
-    file = await get_discord_file_from_url(TICKET_BANNER_URL, "banner.png")
-    if file:
-        img_embed = discord.Embed(color=discord.Color.from_rgb(57, 255, 20)).set_image(url="attachment://banner.png")
-        await ctx.send(file=file, embed=img_embed)
+    try:
+        await ctx.message.delete()
+    except:
+        pass
+
+    green = discord.Color.from_rgb(57, 255, 20)
+
+    # 1. Баннер "ПОДДЕРЖКА"
+    img_embed = discord.Embed(color=green)
+    img_embed.set_image(url=TICKET_BANNER_URL)
+    await ctx.send(embed=img_embed)
+
+    # 2. Текст панели
     text_embed = discord.Embed(
         description=(
-            "<:739224member:1562452681497378846> **Система поддержки VIBE PROJECT**\n\n"
-            "<a:15770animatedarrowyellow:1562455396814290994> **Возникли вопросы, проблемы или нужна помощь? Опишите ситуацию**\n\n"
-            "<a:15770animatedarrowyellow:1562455396814290994> **Что можно оформить через тикет?**\n"
-            "<a:a_pink_dot:1562471740410560532> Жалобы на игроков или пользователей.\n"
-            "<a:a_pink_dot:1562471740410560532> Вопросы по серверу или Discord.\n"
-            "<a:a_pink_dot:1562471740410560532> Проблемы с верификацией.\n"
-            "<a:a_pink_dot:1562471740410560532> Ошибки, баги и технические неполадки."
-        ), 
-        color=discord.Color.from_rgb(57, 255, 20)
+            f"<a:15770animatedarrowyellow:1563632010197598320> **Система поддержки**\n"
+            "<a:Zoom:1563631976383254548> Опишите ситуацию, команда модераторов на связи 24/7.\n\n"
+            f"<a:15770animatedarrowyellow:1563632010197598320> **Как это работает**\n"
+            "<a:Zoom:1563631976383254548> Нажмите кнопку.\n"
+            "<a:Zoom:1563631976383254548> Опишите проблему.\n"
+            "<a:Zoom:1563631976383254548> Ожидайте ответа."
+        ),
+        color=green
     )
     await ctx.send(embed=text_embed, view=TicketMainView())
 
@@ -1623,9 +1709,9 @@ async def send_media(ctx):
             "<a:a_pink_dot:1562471740410560532> Мы уверены, что совместно сможем создавать качественный и интересный контент.\n\n"
             "<a:15770animatedarrowyellow:1562455396814290994> **Что вы получите**\n"
             "<a:a_pink_dot:1562471740410560532> Привилегию на сервере \"Медиа\"\n"
-            "<a:a_pink_dot:1562471740410560532> Роль в Discord <@&1548371779544813603>\n"
+            f"<a:a_pink_dot:1562471740410560532> Роль в Discord <@&{MEDIA_ROLE_ID}>\n"
             "<a:a_pink_dot:1562471740410560532> В привилегию \"MEDIA\" входит весь функционал привилегии \"VIBE\""
-        ).format(MEDIA_ROLE_ID=MEDIA_ROLE_ID), 
+        ),
         color=discord.Color.from_rgb(180, 0, 0)
     )
     await ctx.send(embed=text_embed, view=MediaMainView())
@@ -1652,7 +1738,8 @@ async def send_clan(ctx):
     )
     embed.set_footer(text="alashproject.kz")
     await ctx.send(embed=embed, view=ClanPanelView())
-    
+
+
 @bot.command()
 async def send_info(ctx):
     try:
@@ -1670,19 +1757,20 @@ async def send_info(ctx):
     # 2. Текст инфо-центра
     text_embed = discord.Embed(
         description=(
-            "<a:132078whitespaceheart:1562454784387317920> **Информационный центр**\n\n"
-            "<a:a_pink_dot:1562471740410560532> **Тикет система:**\n"
+            "<a:15770animatedarrowyellow:1563632010197598320> **Информационный центр**\n\n"
+            "<a:Zoom:1563631976383254548> **Тикет система:**\n"
             "Подача заявок в администрацию, жалобы на игроков и администраторов, "
-            "<a:a_pink_dot:1562471740410560532> а также обжалование блокировок осуществляются через специальный чат 📞 • **тикет** — <#1548371780035543147>\n\n"
-            "<a:a_pink_dot:1562471740410560532> **Навигация:**\n"
-            "<a:a_pink_dot:1562471740410560532> **Актуальные новости комьюнити** — <#1548371780538867751>\n"
-            "<a:a_pink_dot:1562471740410560532> **Правила Discord сервера** — <#1548371780538867746>\n"
-            "<a:a_pink_dot:1562471740410560532> **Техническая поддержка проекта** — <#1548371780035543147>\n"
-            "<a:a_pink_dot:1562471740410560532> **Верификация Steam аккаунта** — <#1548371780538867750>\n\n"
+            "<a:Zoom:1563631976383254548> а также обжалование блокировок осуществляются через специальный чат 📞 • **тикет** — <#1563628549439623208>\n\n"
+            "<a:Zoom:1563631976383254548> **Навигация:**\n"
+            "<a:Zoom:1563631976383254548> **Актуальные новости комьюнити** — <#1554087906694406215>\n"
+            "<a:Zoom:1563631976383254548> **Правила Discord сервера** — <#1563628053492539522>\n"
+            "<a:Zoom:1563631976383254548> **Техническая поддержка проекта** — <#1563628549439623208>\n"
+            "<a:Zoom:1563631976383254548> **Верификация Steam аккаунта** — <#1578436686889754694>\n\n"
         ),
         color=blue_color
     )
     await ctx.send(embed=text_embed)
+
 
 # ===================================================
 # VOICE PANEL COMMAND (!send_voice)
@@ -1694,15 +1782,12 @@ async def send_voice(ctx):
     except:
         pass
 
-    # Жасыл түсті орнатамыз
     green_color = discord.Color.green()
 
-    # 1. Жоғарғы баннер-сурет
     img_embed = discord.Embed(color=green_color)
     img_embed.set_image(url=VOICE_BANNER_URL)
     await ctx.send(embed=img_embed)
 
-    # 2. Негізгі ақпарат пен сипаттама
     text_embed = discord.Embed(
         description=(
             "» **Управление временными каналами**\n\n"
@@ -1719,48 +1804,29 @@ async def send_voice(ctx):
         color=green_color
     )
     await ctx.send(embed=text_embed, view=VoiceControlPanel())
-    
+
+
 # ===================================================
 # COMMAND: SOCIAL LINKS (!social / !links)
 # ===================================================
 @bot.command(name="social", aliases=["links"])
 async def social_buttons(ctx):
     view = View()
-    
-    # Discord батырмасы
-    discord_button = Button(
-        label="Discord", 
-        url="https://discord.com/users/1043426897482231859", 
-        emoji="💬"
-    )
 
-    # Telegram батырмасы
-    telegram_button = Button(
-        label="Telegram", 
-        url="https://t.me/alimovxl", 
-        emoji="✈️"
-    )
+    discord_button = Button(label="Discord", url="https://discord.com/users/1043426897482231859", emoji="💬")
+    telegram_button = Button(label="Telegram", url="https://t.me/alimovxl", emoji="✈️")
+    whatsapp_button = Button(label="Whatsapp", url="https://wa.me/7477442206", emoji="🟢")
 
-    # WhatsApp батырмасы
-    whatsapp_button = Button(
-        label="Whatsapp", 
-        url="https://wa.me/7477442206", 
-        emoji="🟢"
-    )
-
-    # Батырмаларды көрініске қосамыз
     view.add_item(discord_button)
     view.add_item(telegram_button)
     view.add_item(whatsapp_button)
 
-    # Хабарлама жіберу
     await ctx.send("👇 Төмендегі сілтемелер арқылы бізбен байланыса аласыз:", view=view)
+
 
 # ===================================================
 # LEVEL SYSTEM (100 ДЕҢГЕЙГЕ ДЕЙІН)
 # ===================================================
-user_levels = {}
-
 @bot.event
 async def on_message(message):
     if message.author.bot:
@@ -1768,104 +1834,78 @@ async def on_message(message):
 
     author_id = message.author.id
 
-    # Егер қолданушы әлі базада болмаса, 1-ші деңгейден бастаймыз
     if author_id not in user_levels:
         user_levels[author_id] = {"xp": 0, "level": 1}
 
-    # Қолданушы қазір қай деңгейде екенін көреміз
     current_level = user_levels[author_id]["level"]
 
-    # Егер деңгей 100-ге жетіп қойса, әрі қарай өспейді
     if current_level < 100:
-        # Әр хабарламаға 5 XP қосылады
         user_levels[author_id]["xp"] += 5
-    
+
     current_xp = user_levels[author_id]["xp"]
-    
-    # Әр деңгей үшін келесі деңгейге өтетін XP мөлшері (мысалы: деңгей * 100)
-    # 1-ден 2-ге өту үшін 100 XP, 2-ден 3-ке өту үшін 200 XP ж.т.д.
     next_level_xp = current_level * 100
 
-    # Егер XP жеткілікті болса және деңгей 100-ден аспаса
     if current_xp >= next_level_xp and current_level < 100:
         user_levels[author_id]["level"] += 1
         new_level = user_levels[author_id]["level"]
 
-        # Қызыл жиекті Embed хабарлама
         embed = discord.Embed(
             title="🎉 Повышение уровня!",
             description=f"Поздравляем, {message.author.mention}! Вы достигли уровня **{new_level}** из 100!\n\n📊 **Статистика**\nУровень: {current_level} ➔ {new_level}\nXP: {current_xp}",
-            color=discord.Color.from_rgb(237, 66, 69) # Қызыл түс
+            color=discord.Color.from_rgb(237, 66, 69)
         )
-        
+
         if message.author.avatar:
             embed.set_thumbnail(url=message.author.avatar.url)
 
-        # LEVEL_CHANNEL_ID арнасына жіберу
         channel = bot.get_channel(LEVEL_CHANNEL_ID)
         if channel:
             await channel.send(embed=embed)
         else:
             await message.channel.send(embed=embed)
 
-    # Басқа командалар дұрыс жұмыс істеуі үшін міндетті түрде қажет
     await bot.process_commands(message)
 
-# Синхронизация слэш-команд при запуске бота (добавьте это в событие on_ready)
-@bot.event
-async def on_ready():
-    try:
-        # 123456789012345678 дегеннің орнына ӨЗ серверіңіздің ID-ін жазыңыз
-        guild_id = discord.Object(id=1548371779523837952)
-        
-        # Командаларды сол серверге тікелей синхрондаймыз (бірден шығады)
-        bot.tree.copy_global_to(guild=guild_id)
-        synced = await bot.tree.sync(guild=guild_id)
-        
-        print(f"Серверге сәтті синхрондалған командалар: {len(synced)}")
-    except Exception as e:
-        print(f"Қате шықты: {e}")
-        
-    print(f"Бот {bot.user} жұмысқа дайын!")
-# 1. Команда /avatar
+
+# ===================================================
+# SLASH COMMANDS
+# ===================================================
 @bot.tree.command(name="avatar", description="Показать аватар пользователя")
 @app_commands.describe(member="Выберите пользователя (необязательно)")
 async def avatar(interaction: discord.Interaction, member: discord.Member = None):
     target = member or interaction.user
     avatar_url = target.avatar.url if target.avatar else target.default_avatar.url
-    
+
     embed = discord.Embed(title=f"Аватар пользователя {target.name}", color=discord.Color.red())
     embed.set_image(url=avatar_url)
-    
-    # МІНДЕТТІ ТҮРДЕ МЫНА ЖОЛДЫ ҚОСУ КЕРЕК:
     await interaction.response.send_message(embed=embed)
 
-# 2. Команда /ping
+
 @bot.tree.command(name="ping", description="Проверить задержку бота")
 async def ping(interaction: discord.Interaction):
     latency = round(bot.latency * 1000)
     await interaction.response.send_message(f"Pong! 🏓 Задержка: **{latency}ms**", ephemeral=True)
 
-# 3. Команда /serverinfo
+
 @bot.tree.command(name="serverinfo", description="Показать информацию о сервере")
 async def serverinfo(interaction: discord.Interaction):
     guild = interaction.guild
     embed = discord.Embed(title=f"Информация о сервере: {guild.name}", color=discord.Color.red())
     embed.add_field(name="Участники", value=guild.member_count, inline=True)
-    embed.add_field(name="Владелец", value=guild.owner.mention, inline=True)
+    embed.add_field(name="Владелец", value=guild.owner.mention if guild.owner else "Неизвестно", inline=True)
     embed.add_field(name="Создан", value=guild.created_at.strftime("%d.%m.%Y"), inline=True)
     if guild.icon:
         embed.set_thumbnail(url=guild.icon.url)
     await interaction.response.send_message(embed=embed)
 
-# 4. Команда /userinfo
+
 @bot.tree.command(name="userinfo", description="Показать информацию об участнике")
 @app_commands.describe(member="Выберите пользователя (необязательно)")
 async def userinfo(interaction: discord.Interaction, member: discord.Member = None):
     target = member or interaction.user
-    roles = [role.mention for role in target.roles[1:]] # Исключаем @everyone
+    roles = [role.mention for role in target.roles[1:]]
     roles_str = ", ".join(roles) if roles else "Нет ролей"
-    
+
     embed = discord.Embed(title=f"Информация об участнике: {target.name}", color=discord.Color.red())
     embed.set_thumbnail(url=target.avatar.url if target.avatar else target.default_avatar.url)
     embed.add_field(name="ID", value=target.id, inline=True)
@@ -1873,7 +1913,10 @@ async def userinfo(interaction: discord.Interaction, member: discord.Member = No
     embed.add_field(name="Роли", value=roles_str, inline=False)
     await interaction.response.send_message(embed=embed)
 
-# Настройки серверов для мониторинга
+
+# ===================================================
+# SERVER MONITORING
+# ===================================================
 SERVERS = [
     {
         "name": "VIBE PUBLIC #1",
@@ -1889,16 +1932,17 @@ SERVERS = [
     }
 ]
 
-# ID текстового канала, куда бот будет отправлять/обновлять мониторинг
-MONITORING_CHANNEL_ID = 1564774541442551858  # Замените на реальный ID канала
+MONITORING_CHANNEL_ID = 1564774541442551858
+
 
 async def get_server_info(server_url):
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.3"
     }
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.get(server_url, headers=headers, timeout=5) as response:
+        timeout = aiohttp.ClientTimeout(total=5)
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(server_url, headers=headers) as response:
                 if response.status == 200:
                     html = await response.text()
                     soup = BeautifulSoup(html, 'html.parser')
@@ -1906,18 +1950,15 @@ async def get_server_info(server_url):
                     map_name = "Неизвестно"
                     players = "0 / 30"
 
-                    # Ищем карту (обычно названия карт содержат de_, cs_ и т.д.)
                     for tag in soup.find_all(['span', 'div', 'a', 'td']):
                         text = tag.text.strip()
                         if text.startswith(('de_', 'cs_', 'ar_', 'fy_', 'awp_')) and len(text) < 20:
                             map_name = text
                             break
 
-                    # Ищем блок с игроками (формат число / число, например 0/30 или 5/30)
                     for tag in soup.find_all(['span', 'div', 'td', 'b']):
                         text = tag.text.strip()
                         if '/' in text and any(c.isdigit() for c in text) and len(text) < 8:
-                            # Убеждаемся, что это похоже на количество игроков (нет знака #)
                             if '#' not in text:
                                 players = text
                                 break
@@ -1930,7 +1971,31 @@ async def get_server_info(server_url):
     return "OFFLINE", "Неизвестно", "0 / 30"
 
 
-# Фоновая задача для автоматического обновления мониторинга каждые 60 секунд
+async def build_monitoring_embeds():
+    purple_color = discord.Color.from_rgb(147, 51, 234)
+    embeds = []
+
+    for s in SERVERS:
+        status, map_name, players = await get_server_info(s["url"])
+        status_text = "🟢 Доступен" if status == "ONLINE" else "🔴 Недоступен"
+
+        embed = discord.Embed(
+            title=f"🎮 {s['name']}",
+            description=(
+                f"🌐 **Статус:** {status_text}\n"
+                f"🗺️ **Карта:** `{map_name}`\n"
+                f"👥 **Игроки:** `{players}`\n\n"
+                f"🔗 **Подключение**\n"
+                f"```yaml\nconnect {s['ip']}:{s['port']}\n```"
+            ),
+            color=purple_color
+        )
+        embed.set_footer(text="VIBE PROJECT • Обновление каждые 60 секунд.")
+        embeds.append(embed)
+
+    return embeds
+
+
 @tasks.loop(seconds=60)
 async def auto_refresh_monitoring():
     if not MONITORING_CHANNEL_ID:
@@ -1940,29 +2005,9 @@ async def auto_refresh_monitoring():
     if not channel:
         return
 
-    purple_color = discord.Color.from_rgb(147, 51, 234)
-    embeds = []
-
-    for s in SERVERS:
-        status, map_name, players = await get_server_info(s["url"])
-        status_text = "🟢 Доступен" if status == "ONLINE" else "🔴 Недоступен"
-
-        embed = discord.Embed(
-            title=f"🎮 {s['name']}",
-            description=(
-                f"🌐 **Статус:** {status_text}\n"
-                f"🗺️ **Карта:** `{map_name}`\n"
-                f"👥 **Игроки:** `{players}`\n\n"
-                f"🔗 **Подключение**\n"
-                f"```yaml\nconnect {s['ip']}:{s['port']}\n```"
-            ),
-            color=purple_color
-        )
-        embed.set_footer(text="VIBE PROJECT • Обновление каждые 60 секунд.")
-        embeds.append(embed)
+    embeds = await build_monitoring_embeds()
 
     try:
-        # Удаляем старое сообщение бота в канале и отправляем новое свежее
         async for message in channel.history(limit=5):
             if message.author == bot.user:
                 await message.delete()
@@ -1972,52 +2017,42 @@ async def auto_refresh_monitoring():
         print(f"Ошибка авто-обновления мониторинга: {e}")
 
 
-# Слеш-команда для ручного запуска панели администратором
 @bot.tree.command(name="monitoring", description="Запустить панель мониторинга серверов")
 async def monitoring(interaction: discord.Interaction):
-    await interaction.response.defer(ephemeral=True)
-
     if not interaction.user.guild_permissions.administrator:
-        return await interaction.followup.send("❌ У вас нет прав!", ephemeral=True)
+        return await interaction.response.send_message("❌ У вас нет прав!", ephemeral=True)
 
-    purple_color = discord.Color.from_rgb(147, 51, 234)
-    embeds = []
-
-    for s in SERVERS:
-        status, map_name, players = await get_server_info(s["url"])
-        status_text = "🟢 Доступен" if status == "ONLINE" else "🔴 Недоступен"
-
-        embed = discord.Embed(
-            title=f"🎮 {s['name']}",
-            description=(
-                f"🌐 **Статус:** {status_text}\n"
-                f"🗺️ **Карта:** `{map_name}`\n"
-                f"👥 **Игроки:** `{players}`\n\n"
-                f"🔗 **Подключение**\n"
-                f"```yaml\nconnect {s['ip']}:{s['port']}\n```"
-            ),
-            color=purple_color
-        )
-        embed.set_footer(text="VIBE PROJECT • Обновление каждые 60 секунд.")
-        embeds.append(embed)
-    # Отправляем готовые карточки серверов в канал
+    await interaction.response.defer(ephemeral=True)
+    embeds = await build_monitoring_embeds()
     await interaction.channel.send(embeds=embeds)
-    # Уведомляем администратора об успехе
     await interaction.followup.send("✅ Панель мониторинга успешно создана!", ephemeral=True)
-    try:
-        async for message in channel.history(limit=5):
-            if message.author == bot.user:
-                await message.delete()
-                break
-        await channel.send(embeds=embeds)
-    except Exception as e:
-        print(f"Ошибка авто-обновления мониторинга: {e}")
 
+
+# ===================================================
+# ON READY (БІРЕУ ҒАНА)
+# ===================================================
 @bot.event
 async def on_ready():
-    print(f'Бот {bot.user} успешно запущен!')
+    try:
+        guild_obj = discord.Object(id=GUILD_ID)
+        bot.tree.copy_global_to(guild=guild_obj)
+        synced = await bot.tree.sync(guild=guild_obj)
+        print(f"Серверге сәтті синхрондалған командалар: {len(synced)}")
+    except Exception as e:
+        print(f"Қате шықты: {e}")
+
+    await bot.change_presence(
+        activity=discord.Activity(type=discord.ActivityType.watching, name="VIBE.KZ | /help")
+    )
+
     if not auto_refresh_monitoring.is_running():
         auto_refresh_monitoring.start()
+
+    print("==========================================")
+    print(f" БОТ УСПЕШНО ЗАПУЩЕН И ОНЛАЙН: {bot.user} ")
+    print("==========================================")
+
+
 # --------------------------------------------------
 # RUN BOT WITH SAFE TOKEN CHECK
 # --------------------------------------------------
