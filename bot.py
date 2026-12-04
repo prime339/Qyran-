@@ -402,7 +402,7 @@ class QueueLobbyView(View):
 class MixLobbyView(View):
     def __init__(self):
         super().__init__(timeout=None)
-        self.add_item(Button(label="alashproject.kz", emoji="🌐", url="https://alashproject.kz/", row=0))
+        self.add_item(Button(label="alashproject.kz", emoji="🌐", url="", row=0))
 
     async def start_queue_lobby(self, interaction: discord.Interaction, mode: str):
         user = interaction.user
@@ -587,7 +587,7 @@ class FaceitVerifyView(View):
     def __init__(self):
         super().__init__(timeout=None)
         self.add_item(Button(label="Верифицироваться", emoji="✅", style=discord.ButtonStyle.success,
-                             url="https://alashproject.kz/", row=1))
+                             url="https://www.faceit.com/ru", row=1))
 
     @discord.ui.select(
         placeholder="Выберите ваш FACEIT уровень...",
@@ -1621,7 +1621,7 @@ async def send_mix(ctx):
 @bot.command()
 async def send_verification(ctx):
     embed = discord.Embed(
-        title="<a:15770animatedarrowyellow:1503049767016595586> FACEIT Верификация",
+        title="FACEIT Верификация",
         description=(
             "Выберите ваш FACEIT уровень в меню ниже или нажмите кнопку верификации.\n\n"
             "Проверка Discord\n"
