@@ -1778,12 +1778,12 @@ async def send_info(ctx):
 async def send_voice(ctx):
     try:
         await ctx.message.delete()
-    except:
+    except Exception:
         pass
 
-    green_color = discord.Color.green()
+    gray = discord.Color.from_rgb(128, 128, 128)
 
-    img_embed = discord.Embed(color=green_color)
+    img_embed = discord.Embed(color=gray)
     img_embed.set_image(url=VOICE_BANNER_URL)
     await ctx.send(embed=img_embed)
 
@@ -1800,7 +1800,7 @@ async def send_voice(ctx):
             "• Подключитесь к голосовому каналу\n"
             "• Используйте кнопки управления\n"
         ),
-        color=green_color
+       color=gray
     )
     await ctx.send(embed=text_embed, view=VoiceControlPanel())
 
