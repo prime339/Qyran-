@@ -71,7 +71,7 @@ GIRL_BANNER_URL = "https://media.discordapp.net/attachments/1517663321220710481/
 MEDIA_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563703757529948220/-__.png?ex=6ade981c&is=6add469c&hm=39903753b615cdf3ab443c3af7de91f1d99f31a173f04e9d7490fd81b0e6521d&=&format=webp&quality=lossless&width=2048&height=729"
 TICKET_BANNER_URL = "https://media.discordapp.net/attachments/1517663321220710481/1578440785580269638/Gemini_Generated_Image_4yf5t94yf5t94yf5.jpg?ex=6b143509&is=6b12e389&hm=8a1d8267033e90e1f2404416be9876df4dac1a579783138266829ca431deb9b1&format=webp&width=1280&height=544"
 INFO_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563701182965481624/c7dbd822-c8b1-4090-817f-7041ce511c83.png?ex=6ade95b6&is=6add4436&hm=397f7e93d10f6ccda3acd3abc566cfc94e5e36ced2be1ed2e9ac9f8008a65502&=&format=webp&quality=lossless"
-VOICE_BANNER_URL = ""
+VOICE_BANNER_URL = "https://cdn.discordapp.com/attachments/1517663321220710481/1578439718528622823/Gemini_Generated_Image_n3hwxcn3hwxcn3hw.jpg?ex=6b14340a&is=6b12e28a&hm=99fcc6081c537a03e388da51a339847dd858ffb137b3cb2d2e9275ea44763f18"
 
 STAFF_ROLE_IDS = [
    1554889058163888188, 1554889319574143088, 1578430164969463880,
