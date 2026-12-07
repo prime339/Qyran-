@@ -1630,7 +1630,7 @@ async def send_verification(ctx):
             "Определение FACEIT Level 1–10\n"
             "Защита от повторной привязки аккаунта\n\n"
             "После выбора бот автоматически выдаст роль **FACEIT Verified** и роль вашего **FACEIT LVL**.\n"
-            "**QYRAN**"
+            "**DASTUR**"
         ),
         color=discord.Color.blue()
     )
@@ -2047,7 +2047,7 @@ async def on_ready():
         print(f"Қате шықты: {e}")
 
     await bot.change_presence(
-        activity=discord.Activity(type=discord.ActivityType.watching, name="QYRAN.KZ")
+        activity=discord.Activity(type=discord.ActivityType.watching, name="DASTUR.KZ")
     )
 
     if not auto_refresh_monitoring.is_running():
