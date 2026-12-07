@@ -21,7 +21,7 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "ALASH PROJECT BOT is Alive!"
+    return "DASTUR BOT is Alive!"
 
 def run_web():
     port = int(os.environ.get('PORT', 8080))
@@ -74,9 +74,9 @@ INFO_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/
 VOICE_BANNER_URL = "https://cdn.discordapp.com/attachments/1517663321220710481/1578439718528622823/Gemini_Generated_Image_n3hwxcn3hwxcn3hw.jpg?ex=6b14340a&is=6b12e28a&hm=99fcc6081c537a03e388da51a339847dd858ffb137b3cb2d2e9275ea44763f18"
 
 STAFF_ROLE_IDS = [
-   1554889058163888188, 1554889319574143088, 1578430164969463880,
-]
-GIRL_STAFF_ROLE_IDS = [1554889058163888188, 1554889319574143088,  1578430164969463880]
+   1579452231940444241, 1579438239909945344, 1579438920972763298, 1579438183588827246, 1579438086654525492]
+
+GIRL_STAFF_ROLE_IDS = [1579452231940444241, 1579438239909945344,  1579438920972763298]
 MEDIA_STAFF_ROLE_IDS = [1548371779548876902, 1548371779548876907, 1548371779548876904]
 
 MEDIA_ROLE_ID = 1548371779544813603
@@ -737,7 +737,7 @@ class TicketSelectView(View):
             if guild.get_role(r_id): overwrites[guild.get_role(r_id)] = discord.PermissionOverwrite(read_messages=True, send_messages=True)
 
         t_channel = await guild.create_text_channel(name=ch_name, category=interaction.channel.category, overwrites=overwrites)
-        embed = discord.Embed(description="**Система поддержки ALASH PROJECT KZ**\nОпишите вашу ситуацию.", color=discord.Color.from_rgb(57, 255, 20))
+        embed = discord.Embed(description="**Система поддержки DASTUR KZ**\nОпишите вашу ситуацию.", color=discord.Color.from_rgb(57, 255, 20))
         embed.add_field(name="• Пользователь", value=user.mention)
         embed.add_field(name="• Категория", value=cat_sel)
         await t_channel.send(content=f"{user.mention} " + " ".join(pings), embed=embed, view=TicketControlView("general"))
@@ -1731,7 +1731,7 @@ async def send_clan(ctx):
             "<a:205667glowingdotwhite:1503133833548271646> Cooldown между вызовами одному клану — 2 ч.\n"
             "<a:205667glowingdotwhite:1503133833548271646> Если клан не собрал 5 игроков за 5 мин до матча — NO-SHOW\n"
             "<a:205667glowingdotwhite:1503133833548271646> Тег клана автоматически добавляется к нику каждого участника\n\n"
-            "**Alash project kz**"
+            "**DASTUR kz**"
         ),
         color=discord.Color.from_rgb(180, 0, 0)
     )
