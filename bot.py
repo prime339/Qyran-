@@ -45,8 +45,8 @@ intents.guilds = True
 
 GUILD_ID = 1532839707476623573
 
-AUTO_ROLE_ID = 1532847437125783805
-WELCOME_CHANNEL_ID = 1532839708105900124
+AUTO_ROLE_ID = 1579434858885685319
+WELCOME_CHANNEL_ID = 1579431879948632085
 LEVEL_CHANNEL_ID = 1548371780929060879
 
 CLAN_LOG_CHANNEL_ID = 1558250408617443398
@@ -67,9 +67,9 @@ active_lobbies = {}
 PANEL_EMOJI = "»"
 # PANEL_EMOJI = "<:panel_bot:ЭМОДЗИ_ID>"
 
-GIRL_BANNER_URL = "https://media.discordapp.net/attachments/1517663321220710481/1578440786029191370/Gemini_Generated_Image_4yf5t94yf5t94yf5_1.jpg?ex=6b143509&is=6b12e389&hm=8213837babb6060b68d1b9a71f5e72ed77b763257b5c3f432756ac71838250a0&format=webp&width=1280&height=544"
+GIRL_BANNER_URL = "https://media.discordapp.net/attachments/1526778933419311252/1579440604763525281/27524320-9C36-45D3-9DFD-4795C148889B.png?ex=6b17d830&is=6b1686b0&hm=a7530a75430adc6baa05a37e7bdb5b050ad019a22215e470585caccc5357599e&format=webp&quality=lossless&width=640&height=233"
 MEDIA_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563703757529948220/-__.png?ex=6ade981c&is=6add469c&hm=39903753b615cdf3ab443c3af7de91f1d99f31a173f04e9d7490fd81b0e6521d&=&format=webp&quality=lossless&width=2048&height=729"
-TICKET_BANNER_URL = "https://media.discordapp.net/attachments/1517663321220710481/1578440785580269638/Gemini_Generated_Image_4yf5t94yf5t94yf5.jpg?ex=6b143509&is=6b12e389&hm=8a1d8267033e90e1f2404416be9876df4dac1a579783138266829ca431deb9b1&format=webp&width=1280&height=544"
+TICKET_BANNER_URL = "https://media.discordapp.net/attachments/1526778933419311252/1579440271991508992/3403CB3C-81A4-4502-A494-097ADC60CA1B.png?ex=6b17d7e1&is=6b168661&hm=8bb03eeeb6e3d55688729944a6a8146bdb4806ba8f429c77a6b3c8d95e7b42c9&format=webp&quality=lossless"
 INFO_BANNER_URL = "https://media.discordapp.net/attachments/1563682634364620901/1563701182965481624/c7dbd822-c8b1-4090-817f-7041ce511c83.png?ex=6ade95b6&is=6add4436&hm=397f7e93d10f6ccda3acd3abc566cfc94e5e36ced2be1ed2e9ac9f8008a65502&=&format=webp&quality=lossless"
 VOICE_BANNER_URL = "https://cdn.discordapp.com/attachments/1517663321220710481/1578439718528622823/Gemini_Generated_Image_n3hwxcn3hwxcn3hw.jpg?ex=6b14340a&is=6b12e28a&hm=99fcc6081c537a03e388da51a339847dd858ffb137b3cb2d2e9275ea44763f18"
 
@@ -1654,12 +1654,12 @@ async def send_girl_ticket(ctx):
     # 2. Информационная панель роли "Девушка"
     text_embed = discord.Embed(
         description=(
-            f"<a:15770animatedarrowyellow:1563632010197598320> **Роль Девушка**\n"
-            "<a:Zoom:1563631976383254548> Нажмите кнопку ниже, чтобы создать тикет для верификации и получения роли Девушка.\n\n"
+            f"<a:15770animatedarrowyellow:1579442064742031391> **Роль Девушка**\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Нажмите кнопку ниже, чтобы создать тикет для верификации и получения роли Девушка.\n\n"
             f"<a:15770animatedarrowyellow:1563632010197598320> **Информация**\n"
-            "<a:Zoom:1563631976383254548> Создайте тикет для верификации\n"
-            "<a:Zoom:1563631976383254548> Предоставьте доказательства\n"
-            "<a:Zoom:1563631976383254548> Модераторы рассмотрят ваш запрос"
+            "<a:205667glowingdotwhite:1579442092449595493> Создайте тикет для верификации\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Предоставьте доказательства\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Модераторы рассмотрят ваш запрос"
         ),
         color=gray
     )
@@ -1683,12 +1683,12 @@ async def send_ticket(ctx):
     # 2. Информационная панель поддержки
     text_embed = discord.Embed(
         description=(
-            f"<a:15770animatedarrowyellow:1563632010197598320> **Система поддержки**\n"
-            "<a:Zoom:1563631976383254548> Опишите ситуацию, команда модераторов на связи 24/7.\n\n"
-            f"<a:15770animatedarrowyellow:1563632010197598320> **Как это работает**\n"
-            "<a:Zoom:1563631976383254548> Нажмите кнопку.\n"
-            "<a:Zoom:1563631976383254548> Опишите проблему.\n"
-            "<a:Zoom:1563631976383254548> Ожидайте ответа."
+            f"<a:15770animatedarrowyellow:1579442064742031391> **Система поддержки**\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Опишите ситуацию, команда модераторов на связи 24/7.\n\n"
+            f"<a:15770animatedarrowyellow:1579442064742031391> **Как это работает**\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Нажмите кнопку.\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Опишите проблему.\n"
+            "<a:205667glowingdotwhite:1579442092449595493> Ожидайте ответа."
         ),
         color=gray
     )
@@ -1756,15 +1756,15 @@ async def send_info(ctx):
     # 2. Текст инфо-центра
     text_embed = discord.Embed(
         description=(
-            "<a:15770animatedarrowyellow:1563632010197598320> **Информационный центр**\n\n"
-            "<a:Zoom:1563631976383254548> **Тикет система:**\n"
+            "<a:15770animatedarrowyellow:1579442064742031391> **Информационный центр**\n\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Тикет система:**\n"
             "Подача заявок в администрацию, жалобы на игроков и администраторов, "
-            "<a:Zoom:1563631976383254548> а также обжалование блокировок осуществляются через специальный чат 📞 • **тикет** — <#1563628549439623208>\n\n"
-            "<a:Zoom:1563631976383254548> **Навигация:**\n"
-            "<a:Zoom:1563631976383254548> **Актуальные новости комьюнити** — <#1554087906694406215>\n"
-            "<a:Zoom:1563631976383254548> **Правила Discord сервера** — <#1563628053492539522>\n"
-            "<a:Zoom:1563631976383254548> **Техническая поддержка проекта** — <#1563628549439623208>\n"
-            "<a:Zoom:1563631976383254548> **Верификация Steam аккаунта** — <#1578436686889754694>\n\n"
+            "<a:205667glowingdotwhite:1579442092449595493> а также обжалование блокировок осуществляются через специальный чат 📞 • **тикет** — <#1579435524966449254>\n\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Навигация:**\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Актуальные новости комьюнити** — <#1579435820203638875>\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Правила Discord сервера** — <#1579432375677485066>\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Техническая поддержка проекта** — <#1579435524966449254>\n"
+            "<a:205667glowingdotwhite:1579442092449595493> **Верификация Steam аккаунта** — <#1579443475957547100>\n\n"
         ),
         color=blue_color
     )
